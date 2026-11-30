@@ -1,0 +1,1224 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <meta name="theme-color" content="#1e1b4b" />
+  <title>PROTESTO, Farmacêutico! — Deontologia e Legislação Farmacêutica</title>
+
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script crossorigin src="https://unpkg.com/react@18/umd/react.production.min.js"></script>
+  <script crossorigin src="https://unpkg.com/react-dom@18/umd/react-dom.production.min.js"></script>
+  <script crossorigin src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
+
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&family=Bangers&display=swap" rel="stylesheet">
+
+  <style>
+    *{box-sizing:border-box}
+    html,body,#root{height:100%;margin:0;padding:0}
+    body{font-family:'Inter',system-ui,sans-serif;background:#0b0a1f;color:#fff;-webkit-tap-highlight-color:transparent;user-select:none}
+    .bangers{font-family:'Bangers','Impact',sans-serif;letter-spacing:.04em}
+    ::-webkit-scrollbar{width:5px}
+    ::-webkit-scrollbar-thumb{background:#6366f1;border-radius:9999px}
+
+    @keyframes slideUp{from{opacity:0;transform:translateY(30px)}to{opacity:1;transform:translateY(0)}}
+    @keyframes fadeIn{from{opacity:0}to{opacity:1}}
+    @keyframes popIn{0%{opacity:0;transform:scale(.3) rotate(-8deg)}60%{opacity:1;transform:scale(1.15) rotate(3deg)}100%{transform:scale(1) rotate(-3deg)}}
+    @keyframes shake{0%,100%{transform:translate(0,0)}15%{transform:translate(-10px,4px)}30%{transform:translate(9px,-5px)}45%{transform:translate(-7px,3px)}60%{transform:translate(6px,-2px)}75%{transform:translate(-3px,1px)}}
+    @keyframes flash{0%{opacity:.95}100%{opacity:0}}
+    @keyframes redflash{0%{opacity:.6}100%{opacity:0}}
+    @keyframes sweep{0%{transform:translateX(-110%)}20%,80%{transform:translateX(0)}100%{transform:translateX(110%)}}
+    @keyframes bob{0%,100%{transform:translateY(0)}50%{transform:translateY(-3px)}}
+    @keyframes speedlines{from{background-position:0 0}to{background-position:-400px 0}}
+    @keyframes blink{0%,100%{opacity:1}50%{opacity:.2}}
+    @keyframes gavel{0%{transform:rotate(-50deg)}40%{transform:rotate(10deg)}55%{transform:rotate(0)}100%{transform:rotate(0)}}
+    @keyframes slideInChar{from{opacity:0;transform:translateX(30px)}to{opacity:1;transform:translateX(0)}}
+    @keyframes evPop{0%{opacity:0;transform:scale(.5)}100%{opacity:1;transform:scale(1)}}
+    @keyframes pointPulse{0%,100%{transform:translate(0,0)}50%{transform:translate(3px,-3px)}}
+
+    .anim-slide-up{animation:slideUp .4s cubic-bezier(.22,1,.36,1) both}
+    .anim-fade-in{animation:fadeIn .3s ease-out both}
+    .anim-shake{animation:shake .5s ease-in-out}
+    .anim-bob{animation:bob 2.6s ease-in-out infinite}
+    .anim-char{animation:slideInChar .25s ease-out both}
+    .anim-blink{animation:blink 1s infinite}
+    .anim-ev{animation:evPop .3s cubic-bezier(.34,1.56,.64,1) both}
+    .point-arm{animation:pointPulse .9s ease-in-out infinite}
+
+    .speed{background:repeating-linear-gradient(90deg,rgba(255,255,255,.0) 0 30px,rgba(255,255,255,.18) 30px 34px,rgba(255,255,255,0) 34px 70px),linear-gradient(135deg,#1d4ed8,#312e81);animation:speedlines .35s linear infinite}
+    .speed-red{background:repeating-linear-gradient(90deg,rgba(255,255,255,.0) 0 30px,rgba(255,255,255,.18) 30px 34px,rgba(255,255,255,0) 34px 70px),linear-gradient(135deg,#b91c1c,#450a0a);animation:speedlines .35s linear infinite}
+
+    .bubble{clip-path:polygon(0% 18%,9% 2%,20% 14%,33% 0%,45% 12%,58% 0%,70% 13%,83% 1%,92% 15%,100% 8%,96% 32%,100% 50%,95% 66%,100% 88%,86% 85%,76% 100%,63% 87%,50% 100%,38% 86%,25% 100%,15% 86%,3% 95%,6% 70%,0% 54%,5% 36%)}
+    .textbox{background:linear-gradient(180deg,rgba(15,23,42,.94),rgba(30,27,75,.96));border:3px solid #e2e8f0;box-shadow:0 0 0 3px #1e293b, 0 8px 30px rgba(0,0,0,.5)}
+    .btn-court{border:3px solid #fff;box-shadow:0 4px 0 rgba(0,0,0,.45);transition:transform .08s, box-shadow .08s}
+    .btn-court:active{transform:translateY(3px);box-shadow:0 1px 0 rgba(0,0,0,.45)}
+  </style>
+</head>
+<body>
+  <div id="root"></div>
+  <script src="cases.js"></script>
+
+  <script type="text/babel">
+    const { useState, useEffect, useRef, useCallback } = React;
+
+    /* ═══════════════════════════════════════════════════════════════════
+       ÁUDIO — SFX + TRILHA PROCEDURAL (100% Web Audio API, sem arquivos)
+       ═══════════════════════════════════════════════════════════════════ */
+    const SFX = (() => {
+      let ctx = null, muted = false;
+      let master = null, sfxBus = null, musicBus = null, echoIn = null, noiseBuf = null;
+      const MUSIC_VOL = 0.2;
+
+      /* ---------- grafo de áudio ---------- */
+      const buildGraph = () => {
+        master = ctx.createGain(); master.gain.value = 1;
+        const comp = ctx.createDynamicsCompressor();
+        comp.threshold.value = -16; comp.knee.value = 10; comp.ratio.value = 4; comp.attack.value = .004; comp.release.value = .2;
+        master.connect(comp); comp.connect(ctx.destination);
+
+        sfxBus = ctx.createGain(); sfxBus.gain.value = .9; sfxBus.connect(master);
+        musicBus = ctx.createGain(); musicBus.gain.value = 0; musicBus.connect(master);
+
+        // eco simples (delay com realimentação) para lead/pad
+        echoIn = ctx.createGain(); echoIn.gain.value = 1;
+        const dl = ctx.createDelay(1); dl.delayTime.value = .27;
+        const fb = ctx.createGain(); fb.gain.value = .28;
+        const lp = ctx.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.value = 2200;
+        const wet = ctx.createGain(); wet.gain.value = .3;
+        echoIn.connect(dl); dl.connect(lp); lp.connect(fb); fb.connect(dl); lp.connect(wet); wet.connect(musicBus);
+
+        noiseBuf = ctx.createBuffer(1, ctx.sampleRate, ctx.sampleRate);
+        const d = noiseBuf.getChannelData(0);
+        for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
+      };
+
+      const ensure = () => {
+        if (!ctx) {
+          try { ctx = new (window.AudioContext || window.webkitAudioContext)(); buildGraph(); } catch (e) { ctx = null; }
+        }
+        if (ctx && ctx.state === 'suspended') ctx.resume();
+        if (ctx && !muted && desired && current !== desired) startTrack(desired);
+        return ctx;
+      };
+      const ready = () => !muted && ctx && master;
+
+      /* ---------- primitivas ---------- */
+      const midiF = m => 440 * Math.pow(2, (m - 69) / 12);
+      const tone = (f, d, type = 'triangle', vol = .05, slide = 0, delay = 0, dest) => {
+        if (!ready()) return;
+        const t0 = ctx.currentTime + delay;
+        const o = ctx.createOscillator(), g = ctx.createGain();
+        o.type = type; o.frequency.setValueAtTime(f, t0);
+        if (slide) o.frequency.exponentialRampToValueAtTime(Math.max(30, f + slide), t0 + d);
+        g.gain.setValueAtTime(.0001, t0);
+        g.gain.linearRampToValueAtTime(vol, t0 + .006);
+        g.gain.exponentialRampToValueAtTime(.0001, t0 + d);
+        o.connect(g); g.connect(dest || sfxBus); o.start(t0); o.stop(t0 + d + .03);
+      };
+      const noise = (d, { type = 'bandpass', freq = 1000, q = 1, vol = .2, delay = 0, freqTo = null, attack = .004, dest } = {}) => {
+        if (!ready()) return;
+        const t0 = ctx.currentTime + delay;
+        const s = ctx.createBufferSource(); s.buffer = noiseBuf;
+        const f = ctx.createBiquadFilter(); f.type = type; f.frequency.setValueAtTime(freq, t0); f.Q.value = q;
+        if (freqTo) f.frequency.exponentialRampToValueAtTime(freqTo, t0 + d);
+        const g = ctx.createGain();
+        g.gain.setValueAtTime(.0001, t0); g.gain.linearRampToValueAtTime(vol, t0 + attack); g.gain.exponentialRampToValueAtTime(.0001, t0 + d);
+        s.connect(f); f.connect(g); g.connect(dest || sfxBus);
+        s.start(t0, Math.random() * .5); s.stop(t0 + d + .03);
+      };
+
+      /* ═════════ INSTRUMENTOS DA TRILHA (agendados no tempo t) ═════════ */
+      const mBass = (t, m, dur, vol = .32) => {
+        const o = ctx.createOscillator(), f = ctx.createBiquadFilter(), g = ctx.createGain();
+        o.type = 'sawtooth'; o.frequency.setValueAtTime(midiF(m), t);
+        f.type = 'lowpass'; f.Q.value = 5; f.frequency.setValueAtTime(1100, t); f.frequency.exponentialRampToValueAtTime(260, t + dur);
+        g.gain.setValueAtTime(.0001, t); g.gain.linearRampToValueAtTime(vol, t + .008); g.gain.exponentialRampToValueAtTime(.0001, t + dur);
+        o.connect(f); f.connect(g); g.connect(musicBus); o.start(t); o.stop(t + dur + .05);
+      };
+      const mPad = (t, notes, dur, vol = .045) => {
+        const f = ctx.createBiquadFilter(), g = ctx.createGain();
+        f.type = 'lowpass'; f.frequency.value = 950; f.Q.value = .7;
+        g.gain.setValueAtTime(.0001, t); g.gain.linearRampToValueAtTime(vol, t + .35);
+        g.gain.setValueAtTime(vol, t + Math.max(.4, dur - .25)); g.gain.linearRampToValueAtTime(.0001, t + dur);
+        f.connect(g); g.connect(musicBus); g.connect(echoIn);
+        notes.forEach(n => [-8, 8].forEach(dt => {
+          const o = ctx.createOscillator(); o.type = 'sawtooth'; o.frequency.value = midiF(n); o.detune.value = dt;
+          o.connect(f); o.start(t); o.stop(t + dur + .05);
+        }));
+      };
+      const mLead = (t, m, dur, type = 'triangle', vol = .08) => {
+        const o = ctx.createOscillator(), f = ctx.createBiquadFilter(), g = ctx.createGain();
+        const lfo = ctx.createOscillator(), lg = ctx.createGain();
+        o.type = type; o.frequency.setValueAtTime(midiF(m), t);
+        lfo.frequency.value = 5.5; lg.gain.value = 9; lfo.connect(lg); lg.connect(o.detune);
+        f.type = 'lowpass'; f.frequency.value = type === 'sawtooth' ? 2600 : 3400; f.Q.value = 1;
+        const rel = Math.min(.12, dur * .4);
+        g.gain.setValueAtTime(.0001, t); g.gain.linearRampToValueAtTime(vol, t + .015);
+        g.gain.setValueAtTime(vol * .8, t + Math.max(.02, dur - rel)); g.gain.exponentialRampToValueAtTime(.0001, t + dur + .05);
+        o.connect(f); f.connect(g); g.connect(musicBus); g.connect(echoIn);
+        o.start(t); lfo.start(t); o.stop(t + dur + .1); lfo.stop(t + dur + .1);
+      };
+      const mPluck = (t, m, vol = .04) => {
+        const o = ctx.createOscillator(), g = ctx.createGain();
+        o.type = 'triangle'; o.frequency.setValueAtTime(midiF(m), t);
+        g.gain.setValueAtTime(.0001, t); g.gain.linearRampToValueAtTime(vol, t + .004); g.gain.exponentialRampToValueAtTime(.0001, t + .16);
+        o.connect(g); g.connect(musicBus); g.connect(echoIn); o.start(t); o.stop(t + .2);
+      };
+      const mStab = (t, notes, vol = .04) => {
+        const f = ctx.createBiquadFilter(), g = ctx.createGain();
+        f.type = 'lowpass'; f.frequency.setValueAtTime(2600, t); f.frequency.exponentialRampToValueAtTime(700, t + .2);
+        g.gain.setValueAtTime(.0001, t); g.gain.linearRampToValueAtTime(vol, t + .01); g.gain.exponentialRampToValueAtTime(.0001, t + .22);
+        f.connect(g); g.connect(musicBus);
+        notes.forEach(n => { const o = ctx.createOscillator(); o.type = 'sawtooth'; o.frequency.value = midiF(n + 12); o.connect(f); o.start(t); o.stop(t + .25); });
+      };
+      const mKick = (t, vol = .8) => {
+        const o = ctx.createOscillator(), g = ctx.createGain();
+        o.type = 'sine'; o.frequency.setValueAtTime(150, t); o.frequency.exponentialRampToValueAtTime(42, t + .16);
+        g.gain.setValueAtTime(vol, t); g.gain.exponentialRampToValueAtTime(.0001, t + .32);
+        o.connect(g); g.connect(musicBus); o.start(t); o.stop(t + .35);
+      };
+      const mNoiseHit = (t, type, freq, q, vol, dur) => {
+        const s = ctx.createBufferSource(); s.buffer = noiseBuf;
+        const f = ctx.createBiquadFilter(); f.type = type; f.frequency.value = freq; f.Q.value = q;
+        const g = ctx.createGain(); g.gain.setValueAtTime(vol, t); g.gain.exponentialRampToValueAtTime(.0001, t + dur);
+        s.connect(f); f.connect(g); g.connect(musicBus); s.start(t, Math.random() * .5); s.stop(t + dur + .02);
+      };
+      const mSnare = (t, vol = .3) => {
+        mNoiseHit(t, 'bandpass', 1900, .9, vol, .16);
+        const o = ctx.createOscillator(), g = ctx.createGain();
+        o.type = 'triangle'; o.frequency.setValueAtTime(200, t); o.frequency.exponentialRampToValueAtTime(120, t + .08);
+        g.gain.setValueAtTime(vol * .5, t); g.gain.exponentialRampToValueAtTime(.0001, t + .1);
+        o.connect(g); g.connect(musicBus); o.start(t); o.stop(t + .12);
+      };
+      const mHat = (t, vol = .08, open = false) => mNoiseHit(t, 'highpass', 7200, .7, vol, open ? .16 : .045);
+
+      /* ═════════ FAIXAS AUTORAIS ═════════
+         Cada faixa: 4 compassos de 16 semicolcheias.
+         lead: por compasso, lista de [passo, nota MIDI, duração em passos]   */
+      const TRACKS = {
+        court: { // grave, tenso, investigativo — Ré menor
+          bpm: 84,
+          chords: [[62, 65, 69], [58, 62, 65], [55, 58, 62], [57, 61, 64]],
+          roots: [38, 34, 31, 33],
+          bass: [[0, 0, 5], [6, 0, 2], [8, 12, 3], [11, 0, 2], [14, 7, 2]],
+          lead: [
+            [[0, 74, 3], [4, 77, 2], [6, 76, 2], [8, 74, 6]],
+            [[0, 70, 3], [4, 72, 2], [6, 74, 4], [12, 77, 4]],
+            [[0, 79, 3], [4, 77, 2], [6, 74, 2], [8, 72, 4], [12, 70, 4]],
+            [[0, 69, 6], [8, 73, 4], [12, 76, 4]],
+          ],
+          leadType: 'triangle', leadVol: .075, padVol: .04,
+          kick: [0, 10], snare: [12], snareVol: .16, hat: [2, 6, 10, 14], hatVol: .045,
+        },
+        cross: { // pulsante, acelerado — Lá menor
+          bpm: 132,
+          chords: [[57, 60, 64], [53, 57, 60], [55, 59, 62], [56, 59, 64]],
+          roots: [45, 41, 43, 40],
+          bass: [[0, 0, 2], [2, 12, 2], [4, 0, 2], [6, 12, 2], [8, 0, 2], [10, 12, 2], [12, 0, 2], [14, 12, 2]],
+          lead: [
+            [[0, 76, 2], [2, 74, 2], [4, 72, 4], [8, 71, 2], [10, 72, 2], [12, 76, 4]],
+            [[0, 77, 4], [4, 76, 2], [6, 74, 2], [8, 72, 8]],
+            [[0, 74, 2], [2, 76, 2], [4, 79, 4], [8, 77, 2], [10, 76, 2], [12, 74, 4]],
+            [[0, 71, 4], [4, 68, 4], [8, 71, 2], [10, 74, 2], [12, 76, 4]],
+          ],
+          leadType: 'square', leadVol: .045, padVol: .03,
+          arp: { every: 1, vol: .026 },
+          kick: [0, 4, 8, 12], snare: [4, 12], snareVol: .24, hat: [2, 6, 10, 14], hatVol: .07, openHat: [14],
+        },
+        pursuit: { // energético, pressão, virada de mesa — Mi menor
+          bpm: 150,
+          chords: [[55, 59, 64], [55, 60, 64], [57, 62, 66], [54, 59, 63]],
+          roots: [40, 36, 38, 35],
+          bass: [[0, 0, 1], [2, 0, 1], [3, 12, 1], [4, 0, 1], [6, 0, 1], [7, 12, 1], [8, 0, 1], [10, 0, 1], [11, 12, 1], [12, 0, 1], [14, 7, 1], [15, 12, 1]],
+          lead: [
+            [[0, 71, 3], [3, 74, 3], [6, 76, 2], [8, 79, 6], [14, 78, 2]],
+            [[0, 76, 4], [4, 72, 2], [6, 74, 2], [8, 76, 8]],
+            [[0, 74, 3], [3, 76, 3], [6, 78, 2], [8, 81, 4], [12, 79, 4]],
+            [[0, 78, 6], [6, 75, 2], [8, 71, 4], [12, 75, 4]],
+          ],
+          leadType: 'sawtooth', leadVol: .05, padVol: .028,
+          stab: [0, 6, 12], stabVol: .035,
+          kick: [0, 3, 8, 11], snare: [4, 12], snareVol: .28, hat: [0, 2, 4, 6, 8, 10, 12, 14], hatVol: .06, openHat: [15],
+        },
+        victory: { // conclusivo, positivo — Dó maior
+          bpm: 108,
+          chords: [[60, 64, 67], [57, 60, 65], [57, 60, 64], [55, 59, 62]],
+          roots: [36, 41, 45, 43],
+          bass: [[0, 0, 3], [4, 7, 3], [8, 12, 3], [12, 7, 3]],
+          lead: [
+            [[0, 72, 2], [2, 76, 2], [4, 79, 4], [8, 84, 4], [12, 83, 2], [14, 81, 2]],
+            [[0, 81, 6], [6, 79, 2], [8, 77, 4], [12, 76, 4]],
+            [[0, 76, 2], [2, 77, 2], [4, 79, 4], [8, 81, 4], [12, 79, 4]],
+            [[0, 74, 4], [4, 76, 2], [6, 77, 2], [8, 79, 8]],
+          ],
+          leadType: 'triangle', leadVol: .085, padVol: .045,
+          arp: { every: 2, vol: .035 },
+          kick: [0, 8], snare: [4, 12], snareVol: .2, hat: [2, 6, 10, 14], hatVol: .05,
+        },
+      };
+
+      /* ---------- sequenciador com lookahead ---------- */
+      let desired = null, current = null, timer = null, step = 0, nextT = 0;
+
+      const scheduleStep = (tr, s, t) => {
+        const spb = 60 / tr.bpm / 4;
+        const bar = Math.floor(s / 16) % tr.chords.length, st = s % 16;
+        const chord = tr.chords[bar], root = tr.roots[bar];
+        if (st === 0) mPad(t, chord, spb * 16, tr.padVol);
+        tr.bass.forEach(([p, off, len]) => { if (p === st) mBass(t, root + off, spb * len * .95); });
+        tr.lead[bar].forEach(([p, n, len]) => { if (p === st) mLead(t, n, spb * len * .92, tr.leadType, tr.leadVol); });
+        if (tr.arp && st % tr.arp.every === 0) mPluck(t, chord[(st / tr.arp.every) % chord.length] + 12, tr.arp.vol);
+        if (tr.stab && tr.stab.includes(st)) mStab(t, chord, tr.stabVol);
+        if (tr.kick.includes(st)) mKick(t);
+        if (tr.snare.includes(st)) mSnare(t, tr.snareVol);
+        if (tr.hat.includes(st)) mHat(t, tr.hatVol);
+        if (tr.openHat && tr.openHat.includes(st)) mHat(t, tr.hatVol * 1.2, true);
+      };
+
+      const tick = () => {
+        if (!ctx || !current || muted) return;
+        const tr = TRACKS[current]; const spb = 60 / tr.bpm / 4;
+        if (nextT < ctx.currentTime - .2) nextT = ctx.currentTime + .05; // aba em segundo plano
+        while (nextT < ctx.currentTime + .15) { scheduleStep(tr, step, nextT); step++; nextT += spb; }
+      };
+
+      const fadeTo = (v, time) => {
+        if (!musicBus) return;
+        const g = musicBus.gain, now = ctx.currentTime;
+        g.cancelScheduledValues(now); g.setValueAtTime(g.value, now); g.linearRampToValueAtTime(v, now + time);
+      };
+
+      function startTrack(name) {
+        if (!ctx || muted || !TRACKS[name]) return;
+        current = name; step = 0; nextT = ctx.currentTime + .09;
+        const g = musicBus.gain, now = ctx.currentTime;
+        g.cancelScheduledValues(now); g.setValueAtTime(g.value, now);
+        g.linearRampToValueAtTime(0, now + .06); g.linearRampToValueAtTime(MUSIC_VOL, now + .7);
+        if (!timer) timer = setInterval(tick, 25);
+      }
+      const stopMusic = () => {
+        current = null;
+        if (timer) { clearInterval(timer); timer = null; }
+        if (ctx && musicBus) fadeTo(0, .25);
+      };
+
+      return {
+        ensure,
+        setMuted: m => {
+          muted = m;
+          if (m) { if (window.speechSynthesis) speechSynthesis.cancel(); stopMusic(); }
+          else { ensure(); if (desired) startTrack(desired); }
+        },
+        music: name => {
+          desired = name || null;
+          if (!name) { stopMusic(); return; }
+          if (name === current) return;
+          if (!ctx || muted) return;
+          startTrack(name);
+        },
+
+        /* ---------- efeitos ---------- */
+        blip: (p = 1) => {
+          tone(560 * p, .045, 'triangle', .05);
+          tone(1120 * p, .025, 'sine', .012);
+        },
+        shout: () => {
+          noise(.28, { type: 'highpass', freq: 1400, q: .6, vol: .35 });
+          noise(.4, { type: 'bandpass', freq: 500, freqTo: 3200, q: 1.2, vol: .22 });
+          tone(170, .45, 'sawtooth', .08, 620);
+          tone(255, .42, 'square', .035, 480);
+          tone(110, .35, 'sine', .4, -70);
+        },
+        damage: () => {
+          tone(420, .6, 'sawtooth', .09, -360);
+          tone(95, .5, 'sine', .45, -55);
+          noise(.35, { type: 'lowpass', freq: 600, q: .8, vol: .3 });
+        },
+        gavel: () => {
+          [0, .24, .48].forEach(d => {
+            noise(.07, { type: 'bandpass', freq: 950, q: 3.5, vol: .5, delay: d, attack: .001 });
+            tone(190, .2, 'sine', .4, -110, d);
+            tone(420, .05, 'triangle', .12, -150, d);
+            // eco curto
+            noise(.06, { type: 'bandpass', freq: 850, q: 3, vol: .12, delay: d + .11, attack: .001 });
+            tone(170, .14, 'sine', .1, -90, d + .11);
+          });
+        },
+        good: () => [523, 659, 784, 1047].forEach((f, i) => { tone(f, .2, 'triangle', .08, 0, i * .09); tone(f * 2, .12, 'sine', .02, 0, i * .09); }),
+        click: () => { tone(1250, .025, 'sine', .04); noise(.02, { type: 'highpass', freq: 5000, vol: .05 }); },
+        whoosh: () => noise(.45, { type: 'bandpass', freq: 300, freqTo: 3500, q: 1.4, vol: .25, attack: .12 }),
+        page: () => {
+          noise(.11, { type: 'bandpass', freq: 1600, freqTo: 5200, q: .8, vol: .2, attack: .02 });
+          noise(.08, { type: 'highpass', freq: 3500, q: .5, vol: .1, delay: .07, attack: .01 });
+        },
+        say: txt => {
+          if (muted || !window.speechSynthesis) return;
+          try { const u = new SpeechSynthesisUtterance(txt); u.lang = 'pt-BR'; u.rate = 1.15; u.pitch = 1.05; speechSynthesis.cancel(); speechSynthesis.speak(u); } catch (e) {}
+        },
+      };
+    })();
+
+    /* ═══════════════════════════ RETRATOS (PNG) ═══════════════════════════ */
+    const SPRITES = {
+      lia: {
+        normal: 'assets/chars/lia_normal.png',
+        confident: 'assets/chars/lia_prova.png',
+        think: 'assets/chars/lia_prova.png',
+        angry: 'assets/chars/lia_brava.png',
+        shock: 'assets/chars/lia_surpresa.png',
+        sweat: 'assets/chars/lia_surpresa.png',
+        point: 'assets/chars/lia_protesto.png',
+      },
+      dalva: {
+        normal: 'assets/chars/dalva_normal.png',
+        confident: 'assets/chars/dalva_prova.png',
+        think: 'assets/chars/dalva_prova.png',
+        shock: 'assets/chars/dalva_surpresa.png',
+        sweat: 'assets/chars/dalva_surpresa.png',
+      },
+      rigor: {
+        normal: 'assets/chars/rigor_normal.png',
+        confident: 'assets/chars/rigor_normal.png',
+        shock: 'assets/chars/rigor_pressionado.png',
+        sweat: 'assets/chars/rigor_pressionado.png',
+        angry: 'assets/chars/rigor_normal.png',
+      },
+      juiz: {
+        normal: 'assets/chars/juiz_normal.png',
+        confident: 'assets/chars/juiz_prova.png',
+        angry: 'assets/chars/juiz_bravo.png',
+        shock: 'assets/chars/juiz_chocado.png',
+        sweat: 'assets/chars/juiz_chocado.png',
+      },
+      caixa: {
+        normal: 'assets/chars/caixa_normal.png',
+        confident: 'assets/chars/caixa_prova.png',
+        shock: 'assets/chars/caixa_pressionado.png',
+        sweat: 'assets/chars/caixa_pressionado.png',
+      },
+      gelida: {
+        normal: 'assets/chars/gelida_normal.png',
+        confident: 'assets/chars/gelida_prova.png',
+        angry: 'assets/chars/gelida_brava.png',
+        shock: 'assets/chars/gelida_pressionada.png',
+        sweat: 'assets/chars/gelida_pressionada.png',
+      },
+      severino: {
+        normal: 'assets/chars/severino_normal.png',
+        confident: 'assets/chars/severino_prova.png',
+        angry: 'assets/chars/severino_bravo.png',
+        shock: 'assets/chars/severino_surpreso.png',
+        sweat: 'assets/chars/severino_surpreso.png',
+      },
+      lauro: {
+        normal: 'assets/chars/lauro_normal.png',
+        confident: 'assets/chars/lauro_prova.png',
+        shock: 'assets/chars/lauro_surpreso.png',
+        sweat: 'assets/chars/lauro_surpreso.png',
+      },
+    };
+
+    // pré-carrega os sprites para evitar piscadas na troca de expressão
+    if (typeof window !== 'undefined') {
+      const seen = new Set();
+      Object.values(SPRITES).forEach(map => Object.values(map).forEach(src => {
+        if (!seen.has(src)) { seen.add(src); const img = new Image(); img.src = src; }
+      }));
+    }
+
+    function Portrait({ id, pose = 'normal', talking }) {
+      const map = SPRITES[id];
+      if (!map) return null;
+      const src = map[pose] || map.normal;
+      return (
+        <img
+          src={src}
+          alt={CHARACTERS[id] ? CHARACTERS[id].name : id}
+          draggable="false"
+          className={`max-h-full max-w-full object-contain object-bottom drop-shadow-[0_6px_12px_rgba(0,0,0,.55)] transition-transform duration-100 ${talking ? 'scale-[1.015]' : ''}`}
+        />
+      );
+    }
+
+    /* ═══════════════════════════ CENÁRIO ═══════════════════════════ */
+    const BGS = {
+      defense:     { wall: 'linear-gradient(180deg,#46557a,#2b3756)', label: 'Bancada da perícia' },
+      aside:       { wall: 'linear-gradient(180deg,#3f6470,#24414a)', label: 'Assistente' },
+      prosecution: { wall: 'linear-gradient(180deg,#7a4646,#4d2626)', label: 'Acusação' },
+      witness:     { wall: 'linear-gradient(180deg,#6f5f4a,#433829)', label: 'Banco das testemunhas' },
+      judge:       { wall: 'linear-gradient(180deg,#584a85,#2f2652)', label: 'Juiz' },
+      narr:        { wall: 'radial-gradient(circle at 50% 40%,#1e1b4b,#030712)', label: '' },
+    };
+
+    // emblema discreto: balança + taça de Hígia
+    const Emblem = ({ className, style }) => (
+      <svg viewBox="0 0 100 100" className={className} style={style}>
+        <circle cx="50" cy="50" r="46" fill="none" stroke="#fde68a" strokeWidth="3" />
+        <circle cx="50" cy="50" r="40" fill="none" stroke="#fde68a" strokeWidth="1.2" strokeDasharray="3 3" />
+        <path d="M50 22 L50 72 M28 34 L72 34" stroke="#fde68a" strokeWidth="3" strokeLinecap="round" />
+        <path d="M28 34 L20 52 L36 52Z M72 34 L64 52 L80 52Z" fill="none" stroke="#fde68a" strokeWidth="2.4" strokeLinejoin="round" />
+        <path d="M40 62 Q50 72 60 62 Z" fill="#fde68a" />
+        <path d="M44 74 Q50 66 56 74 Q50 82 44 76" stroke="#fde68a" strokeWidth="2" fill="none" />
+        <path d="M40 78 L60 78" stroke="#fde68a" strokeWidth="3" strokeLinecap="round" />
+      </svg>
+    );
+
+    const Microphone = () => (
+      <svg viewBox="0 0 40 70" className="absolute z-[6]" style={{ left: '27%', bottom: '19%', width: '7%' }}>
+        <path d="M20 68 L20 40 Q20 24 30 16" stroke="#1f2937" strokeWidth="4" fill="none" strokeLinecap="round" />
+        <path d="M20 68 L20 40 Q20 24 30 16" stroke="#94a3b8" strokeWidth="1.5" fill="none" strokeLinecap="round" />
+        <rect x="24" y="2" width="14" height="20" rx="7" fill="#374151" stroke="#111827" strokeWidth="2.5" transform="rotate(30 31 12)" />
+        <path d="M27 6 L35 10 M26 10 L34 14 M25 14 L33 18" stroke="#9ca3af" strokeWidth="1.2" transform="rotate(30 31 12)" />
+        <ellipse cx="20" cy="68" rx="10" ry="2.5" fill="#111827" />
+      </svg>
+    );
+
+    const Papers = ({ side }) => (
+      <svg viewBox="0 0 60 30" className="absolute z-[6]" style={{ [side]: '9%', bottom: '19%', width: '14%' }}>
+        <path d="M4 26 L12 8 L50 8 L56 26Z" fill="#e5e7eb" stroke="#1f2937" strokeWidth="2" />
+        <path d="M8 22 L14 6 L48 6 L52 22Z" fill="#f8fafc" stroke="#1f2937" strokeWidth="2" />
+        <path d="M18 11 H44 M17 14 H42 M16 17 H38" stroke="#94a3b8" strokeWidth="1.4" />
+        <rect x="40" y="2" width="5" height="16" rx="1" fill="#dc2626" stroke="#1f2937" strokeWidth="1.2" transform="rotate(25 42 10)" />
+      </svg>
+    );
+
+    const Desk = ({ judge }) => (
+      <svg viewBox="0 0 100 30" preserveAspectRatio="none" className="absolute inset-0 w-full h-full">
+        <defs>
+          <linearGradient id={judge ? 'wj' : 'wd'} x1="0" y1="0" x2="0" y2="1">
+            <stop offset="0" stopColor="#a8743f" /><stop offset="1" stopColor="#5c3818" />
+          </linearGradient>
+        </defs>
+        <rect x="0" y="0" width="100" height="30" fill={`url(#${judge ? 'wj' : 'wd'})`} />
+        <rect x="0" y="0" width="100" height="3.2" fill="#d39b62" />
+        <rect x="0" y="3.2" width="100" height="1" fill="#3f2410" opacity=".6" />
+        {[4, 36, 68].map(x => <rect key={x} x={x} y="7.5" width="28" height="19" rx="1" fill="none" stroke="#3f2410" strokeWidth=".6" opacity=".7" />)}
+        {[4, 36, 68].map(x => <rect key={'h' + x} x={x + .8} y="8.3" width="26.4" height="17.4" rx=".8" fill="none" stroke="#c08a55" strokeWidth=".35" opacity=".6" />)}
+        {[10, 14, 19, 23].map(y => <path key={y} d={`M0 ${y} Q50 ${y + 1.2} 100 ${y}`} stroke="#3f2410" strokeWidth=".2" opacity=".35" fill="none" />)}
+      </svg>
+    );
+
+    function Scene({ line, talking, shake, flash, evPopup, children }) {
+      const sp = line ? (CHARACTERS[line.s] || CHARACTERS.narr) : CHARACTERS.narr;
+      const pos = (line && line.pos) || sp.pos || 'narr';
+      const bg = BGS[pos] || BGS.narr;
+      const isNarr = pos === 'narr';
+      const deskH = pos === 'judge' ? '20%' : '15%';
+      return (
+        <div className={`relative w-full overflow-hidden rounded-t-2xl ${shake ? 'anim-shake' : ''}`} style={{ aspectRatio: '16 / 9.2', background: bg.wall }}>
+          {!isNarr && <>
+            {/* lambri e pilares */}
+            <div className="absolute inset-x-0 bottom-0 h-[52%] opacity-40" style={{ background: 'repeating-linear-gradient(90deg,rgba(0,0,0,.35) 0 2px,transparent 2px 13%)' }} />
+            <div className="absolute inset-x-0 bottom-[52%] h-[2.5%] opacity-50" style={{ background: 'linear-gradient(180deg,rgba(255,255,255,.25),rgba(0,0,0,.4))' }} />
+            <div className="absolute left-0 inset-y-0 w-[6%] opacity-50" style={{ background: 'linear-gradient(90deg,rgba(0,0,0,.45),rgba(255,255,255,.12),rgba(0,0,0,.3))' }} />
+            <div className="absolute right-0 inset-y-0 w-[6%] opacity-50" style={{ background: 'linear-gradient(90deg,rgba(0,0,0,.3),rgba(255,255,255,.12),rgba(0,0,0,.45))' }} />
+            <div className="absolute inset-x-0 top-0 h-[18%] opacity-40" style={{ background: 'linear-gradient(180deg,rgba(0,0,0,.55),transparent)' }} />
+            {pos === 'judge' && <Emblem className="absolute left-1/2 -translate-x-1/2 top-[4%] w-[17%] opacity-30" />}
+            {(pos === 'defense' || pos === 'aside' || pos === 'prosecution') && (
+              <div className="absolute top-[10%] opacity-25" style={{ [pos === 'prosecution' ? 'right' : 'left'] : '9%', width: '13%' }}>
+                <div className="rounded-sm border-2 border-amber-200 p-[6%]">
+                  <div className="text-[7px] font-black text-amber-100 text-center leading-tight">CÓDIGO DE ÉTICA</div>
+                  {[0, 1, 2].map(i => <div key={i} className="h-[2px] bg-amber-100 mt-[6%] mx-[8%]" />)}
+                </div>
+              </div>
+            )}
+            {pos === 'witness' && <Emblem className="absolute right-[9%] top-[8%] w-[11%] opacity-20" />}
+          </>}
+          {!isNarr && line && (
+            <div key={line.s + pos} className="absolute bottom-0 inset-x-0 h-[94%] flex items-end justify-center anim-char z-[3] pointer-events-none">
+              <div className={`h-full w-full flex items-end justify-center ${talking ? '' : 'anim-bob'}`}><Portrait id={line.s} pose={line.p} talking={talking} /></div>
+            </div>
+          )}
+          {!isNarr && (
+            <div className="absolute inset-x-0 bottom-0 z-[5]" style={{ height: deskH, boxShadow: '0 -4px 12px rgba(0,0,0,.4)' }}>
+              <Desk judge={pos === 'judge'} />
+              {pos === 'judge' && <Emblem className="absolute left-1/2 -translate-x-1/2 top-[22%] h-[62%] opacity-70" />}
+              {pos === 'judge' && (
+                <div className="absolute right-[10%] top-[8%] w-[12%]" style={{ transformOrigin: '80% 80%', animation: line && line.fx === 'gavel' ? 'gavel .24s ease-out 3' : 'none' }}>
+                  <svg viewBox="0 0 60 40" className="w-full">
+                    <ellipse cx="34" cy="34" rx="18" ry="4.5" fill="#3f2410" stroke="#1f1206" strokeWidth="1.5" />
+                    <rect x="8" y="22" width="40" height="5" rx="2.5" fill="#8b5a2b" stroke="#1f1206" strokeWidth="1.5" transform="rotate(-25 28 24)" />
+                    <rect x="34" y="6" width="14" height="22" rx="3" fill="#6b4423" stroke="#1f1206" strokeWidth="1.8" transform="rotate(-25 41 17)" />
+                    <rect x="36" y="9" width="10" height="3" fill="#d39b62" transform="rotate(-25 41 17)" />
+                  </svg>
+                </div>
+              )}
+            </div>
+          )}
+          {!isNarr && pos === 'witness' && <Microphone />}
+          {!isNarr && (pos === 'defense' || pos === 'prosecution') && <Papers side={pos === 'defense' ? 'left' : 'right'} />}
+          {isNarr && <Emblem className="absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 w-[30%] opacity-10" />}
+          {evPopup && (
+            <div className="absolute top-3 right-3 w-[34%] bg-amber-50 text-slate-900 rounded-xl border-4 border-amber-400 p-2 shadow-2xl anim-ev text-center z-20">
+              <div className="text-4xl">{evPopup.icon}</div>
+              <div className="text-[11px] font-extrabold leading-tight mt-1">{evPopup.name}</div>
+            </div>
+          )}
+          {flash === 'white' && <div className="absolute inset-0 bg-white pointer-events-none z-40" style={{ animation: 'flash .5s ease-out both' }} />}
+          {flash === 'red' && <div className="absolute inset-0 bg-red-600 pointer-events-none z-40" style={{ animation: 'redflash .6s ease-out both' }} />}
+          {children}
+        </div>
+      );
+    }
+
+    /* ═══════════════════════════ EFEITOS GRANDES ═══════════════════════════ */
+    function FxOverlay({ fx }) {
+      if (!fx) return null;
+      if (fx === 'objection' || fx === 'holdit' || fx === 'takethat') {
+        const txt = { objection: 'PROTESTO!', holdit: 'ESPERE!', takethat: 'TOMA ISSO!' }[fx];
+        return (
+          <div className={`absolute inset-0 z-30 flex items-center justify-center ${fx === 'objection' ? 'speed-red' : 'speed'}`}>
+            <div className="bubble bg-white px-8 py-6" style={{ animation: 'popIn .35s cubic-bezier(.34,1.56,.64,1) both' }}>
+              <div className="bangers text-6xl sm:text-7xl" style={{ color: fx === 'objection' ? '#dc2626' : '#1d4ed8', WebkitTextStroke: '2px #111', textShadow: '4px 4px 0 #111' }}>{txt}</div>
+            </div>
+          </div>
+        );
+      }
+      if (fx === 'testimony' || fx === 'cross') {
+        const txt = fx === 'testimony' ? '~ DEPOIMENTO ~' : '~ INTERROGATÓRIO ~';
+        return (
+          <div className="absolute inset-0 z-30 flex items-center overflow-hidden bg-black/40">
+            <div className="w-full py-4 text-center" style={{ animation: 'sweep 1.3s ease-in-out both', background: fx === 'testimony' ? 'linear-gradient(90deg,#065f46,#10b981,#065f46)' : 'linear-gradient(90deg,#9a3412,#f97316,#9a3412)' }}>
+              <div className="bangers text-4xl sm:text-5xl text-white" style={{ textShadow: '3px 3px 0 #111' }}>{txt}</div>
+            </div>
+          </div>
+        );
+      }
+      return null;
+    }
+
+    /* ═══════════════════════════ CAIXA DE DIÁLOGO ═══════════════════════════ */
+    function useTypewriter(text, key, active, pitch) {
+      const [n, setN] = useState(0);
+      const skipRef = useRef(false);
+      useEffect(() => {
+        setN(0); skipRef.current = false;
+        if (!active || !text) { if (!text) setN(0); return; }
+        let i = 0;
+        const id = setInterval(() => {
+          if (skipRef.current) { clearInterval(id); return; }
+          i++; setN(i);
+          const ch = text[i - 1];
+          if (i % 2 === 0 && ch && ch !== ' ') SFX.blip(pitch);
+          if (i >= text.length) clearInterval(id);
+        }, 21);
+        return () => clearInterval(id);
+      }, [key, active]);
+      const skip = () => { skipRef.current = true; setN(text ? text.length : 0); };
+      return [Math.min(n, text ? text.length : 0), skip];
+    }
+
+    const PITCH = { lia: 1.15, dalva: 1.25, rigor: .8, juiz: .7, caixa: .95, gelida: 1.3, severino: .85, lauro: 1.05, narr: 1 };
+
+    function DialogueBox({ line, lineKey, active, onAdvance, onTypingChange, footer, hideArrow }) {
+      const text = line ? line.t || '' : '';
+      const [n, skip] = useTypewriter(text, lineKey, active, PITCH[line && line.s] || 1);
+      const done = n >= text.length;
+      useEffect(() => { onTypingChange && onTypingChange(active && !done); }, [active, done]);
+      const sp = line ? CHARACTERS[line.s] : null;
+      const click = () => { if (!active) return; if (!done) skip(); else onAdvance && onAdvance(); };
+      useEffect(() => {
+        const k = e => { if (e.code === 'Space' || e.code === 'Enter') { e.preventDefault(); click(); } };
+        window.addEventListener('keydown', k); return () => window.removeEventListener('keydown', k);
+      });
+      const isNarr = !sp || !sp.name;
+      return (
+        <div className="relative z-10 textbox rounded-b-2xl px-4 pt-6 pb-3 min-h-[108px] cursor-pointer" onClick={click}>
+          {!isNarr && (
+            <div className="absolute -top-4 left-3 px-3 py-0.5 rounded-md text-sm font-extrabold border-2 border-white" style={{ background: sp.pos === 'prosecution' ? '#b91c1c' : sp.pos === 'judge' ? '#6d28d9' : sp.pos === 'witness' ? '#a16207' : '#1d4ed8' }}>
+              {sp.name}
+            </div>
+          )}
+          <p className={`whitespace-pre-line leading-relaxed text-[15px] sm:text-base ${line && line.green ? 'text-emerald-300 font-semibold' : 'text-white'} ${isNarr ? 'italic text-center text-slate-300' : ''}`}>
+            {text.slice(0, n)}<span className="opacity-0">{text.slice(n)}</span>
+          </p>
+          {active && done && !hideArrow && <div className="absolute right-3 bottom-2 text-amber-300 anim-blink text-lg">▼</div>}
+          {footer}
+        </div>
+      );
+    }
+
+    /* ═══════════════════════════ DOSSIÊ ═══════════════════════════ */
+    function Dossier({ evidence, mode, onPresent, onClose }) {
+      const [tab, setTab] = useState('prova');
+      const list = evidence.filter(e => e.kind === tab);
+      const [sel, setSel] = useState(list[0] ? list[0].id : null);
+      useEffect(() => { const l = evidence.filter(e => e.kind === tab); setSel(l[0] ? l[0].id : null); }, [tab]);
+      const item = evidence.find(e => e.id === sel);
+      return (
+        <div className="fixed inset-0 z-50 bg-black/75 flex items-end sm:items-center justify-center p-2 anim-fade-in" onClick={onClose}>
+          <div className="w-full max-w-[640px] max-h-[92vh] flex flex-col rounded-2xl overflow-hidden border-4 border-amber-400 bg-gradient-to-b from-amber-100 to-amber-50 text-slate-900 anim-slide-up" onClick={e => e.stopPropagation()}>
+            <div className="flex items-center justify-between px-4 py-2 bg-amber-400">
+              <div className="font-black text-lg">📁 Dossiê do caso {mode === 'present' && <span className="text-sm font-bold text-red-800 ml-1">— escolha o que apresentar</span>}</div>
+              <button className="text-2xl font-black px-2" onClick={onClose}>✕</button>
+            </div>
+            <div className="flex gap-2 px-3 pt-3">
+              {[['prova', '🔎 Provas'], ['norma', '📚 Normas']].map(([k, lb]) => (
+                <button key={k} onClick={() => { if (k !== tab) SFX.page(); setTab(k); }} className={`flex-1 py-2 rounded-xl font-extrabold border-2 ${tab === k ? 'bg-slate-900 text-amber-300 border-slate-900' : 'bg-white border-amber-300'}`}>{lb}</button>
+              ))}
+            </div>
+            <div className="grid grid-cols-4 sm:grid-cols-5 gap-2 p-3">
+              {list.map(e => (
+                <button key={e.id} onClick={() => { SFX.click(); setSel(e.id); }} className={`aspect-square rounded-xl border-4 flex flex-col items-center justify-center p-1 transition ${sel === e.id ? 'border-red-500 bg-white scale-105 shadow-lg' : 'border-amber-300 bg-amber-50'}`}>
+                  <span className="text-3xl">{e.icon}</span>
+                  <span className="text-[9px] font-bold leading-tight text-center line-clamp-2">{e.name}</span>
+                </button>
+              ))}
+            </div>
+            {item && (
+              <div className="mx-3 mb-3 p-3 rounded-xl bg-white border-2 border-amber-300 overflow-auto min-h-0 flex-1">
+                <div className="flex items-start gap-3">
+                  <div className="text-4xl">{item.icon}</div>
+                  <div>
+                    <div className="font-black text-base leading-tight">{item.name}</div>
+                    <div className="text-xs text-slate-500">{item.short}</div>
+                  </div>
+                </div>
+                <p className="whitespace-pre-line text-sm mt-2 leading-relaxed">{item.text}</p>
+                <p className="text-[11px] mt-2 text-indigo-700 font-semibold">Fonte: {item.source}</p>
+              </div>
+            )}
+            {mode === 'present' && item && (
+              <div className="p-3 pt-0">
+                <button onClick={() => onPresent(item)} className="btn-court w-full py-3 rounded-xl bg-red-600 text-white font-black text-lg bangers tracking-wider">PROTESTO! Apresentar “{item.name}”</button>
+              </div>
+            )}
+          </div>
+        </div>
+      );
+    }
+
+    /* ═══════════════════════════ MODAIS ═══════════════════════════ */
+    function LessonModal({ lesson, onContinue }) {
+      return (
+        <div className="fixed inset-0 z-50 bg-black/70 flex items-center justify-center p-3 anim-fade-in">
+          <div className="w-full max-w-[520px] rounded-2xl bg-white text-slate-900 overflow-hidden border-4 border-emerald-400 anim-slide-up">
+            <div className="bg-emerald-500 text-white px-4 py-3">
+              <div className="text-xs font-bold uppercase tracking-wider opacity-90">✅ Contradição exposta — ponto de lei</div>
+              <div className="text-xl font-black leading-tight">{lesson.title}</div>
+            </div>
+            <div className="p-4">
+              <div className="inline-block text-[11px] font-bold bg-indigo-100 text-indigo-800 px-2 py-1 rounded-lg mb-2">📚 {lesson.law}</div>
+              <p className="text-sm leading-relaxed">{lesson.text}</p>
+              <button onClick={onContinue} className="btn-court mt-4 w-full py-3 rounded-xl bg-slate-900 text-white font-extrabold border-slate-900">Continuar ▶</button>
+            </div>
+          </div>
+        </div>
+      );
+    }
+
+    function ResultModal({ result, onContinue }) {
+      const ok = result.correct;
+      return (
+        <div className="fixed inset-0 z-50 bg-black/70 flex items-center justify-center p-3 anim-fade-in">
+          <div className={`w-full max-w-[520px] rounded-2xl bg-white text-slate-900 overflow-hidden border-4 ${ok ? 'border-emerald-400' : 'border-red-500'} anim-slide-up`}>
+            <div className={`${ok ? 'bg-emerald-500' : 'bg-red-600'} text-white px-4 py-3`}>
+              <div className="text-xs font-bold uppercase tracking-wider opacity-90">{ok ? '✅ Decisão correta' : '🚫 Decisão inadequada (−1 ⚖️)'}</div>
+              <div className="text-xl font-black leading-tight">{result.title}</div>
+            </div>
+            <div className="p-4">
+              <p className="text-sm leading-relaxed">{result.explanation}</p>
+              <button onClick={onContinue} className="btn-court mt-4 w-full py-3 rounded-xl bg-slate-900 text-white font-extrabold border-slate-900">{ok ? 'Continuar ▶' : 'Tentar de novo'}</button>
+            </div>
+          </div>
+        </div>
+      );
+    }
+
+    /* ═══════════════════════════ EXECUÇÃO DE UM CASO ═══════════════════════════ */
+    const MAX_HEARTS = 5;
+    const TAUNTS = [
+      'A perita parece estar apresentando qualquer coisa ao acaso.',
+      'Hmph! Isso não contradiz absolutamente nada.',
+      'A acusação agradece a ajuda involuntária, perita.',
+      'Tsc, tsc. Leia o depoimento de novo, doutora.',
+    ];
+
+    function CaseRunner({ data, onExit, onComplete, onRetry, muted, toggleMute }) {
+      const [phaseIdx, setPhaseIdx] = useState(0);
+      const [mode, setMode] = useState('dialogue');
+      const [queue, setQueue] = useState(null);
+      const [lineKey, setLineKey] = useState(0);
+      const [hearts, setHearts] = useState(MAX_HEARTS);
+      const [lostAnim, setLostAnim] = useState(false);
+      const [lessons, setLessons] = useState([]);
+      const [mistakes, setMistakes] = useState(0);
+      const [cross, setCross] = useState({ idx: 0, resolved: [] });
+      const [fx, setFx] = useState(null);
+      const [fxBusy, setFxBusy] = useState(false);
+      const [shake, setShake] = useState(false);
+      const [flash, setFlash] = useState(null);
+      const [dossier, setDossier] = useState(null);
+      const [lesson, setLesson] = useState(null);
+      const [result, setResult] = useState(null);
+      const [triedWrong, setTriedWrong] = useState([]);
+      const [typing, setTyping] = useState(false);
+      const [pursuit, setPursuit] = useState(false);
+      const afterRef = useRef(null);
+      const heartsRef = useRef(MAX_HEARTS);
+
+      const phase = data.phases[phaseIdx];
+
+      const play = useCallback((lines, after) => {
+        afterRef.current = after || null;
+        setQueue({ lines, i: 0 });
+        setLineKey(k => k + 1);
+        setMode('dialogue');
+      }, []);
+
+      const advance = () => {
+        if (!queue) return;
+        SFX.click();
+        if (queue.i + 1 < queue.lines.length) {
+          setQueue({ ...queue, i: queue.i + 1 }); setLineKey(k => k + 1);
+        } else {
+          const a = afterRef.current; afterRef.current = null; setQueue(null);
+          a && a();
+        }
+      };
+
+      const nextPhase = () => setPhaseIdx(i => i + 1);
+
+      const addLesson = l => setLessons(ls => ls.some(x => x.title === l.title) ? ls : [...ls, l]);
+
+      // inicia cada fase
+      useEffect(() => {
+        const ph = data.phases[phaseIdx];
+        if (!ph) return;
+        setPursuit(false);
+        if (ph.type === 'dialogue') play(ph.lines, nextPhase);
+        else if (ph.type === 'testimony') {
+          const intro = { s: 'narr', t: `~ ${ph.title} ~`, fx: 'testimony' };
+          const reading = ph.statements.map(st => ({ s: ph.witness, t: st.text, p: st.pose || 'normal', green: true }));
+          play([intro, ...reading, { s: 'juiz', t: 'A perícia pode iniciar o interrogatório.', p: 'normal', fx: 'cross' }], () => {
+            setCross({ idx: 0, resolved: [] }); setLineKey(k => k + 1); setMode('cross');
+          });
+        }
+        else if (ph.type === 'choice') { setTriedWrong([]); play(ph.lines, () => setMode('choice')); }
+        else if (ph.type === 'end') play(ph.lines, () => { SFX.good(); setMode('end'); });
+      }, [phaseIdx]);
+
+      // trilha sonora conforme o modo
+      useEffect(() => {
+        const ph = data.phases[phaseIdx];
+        let tr = 'court';
+        if (mode === 'gameover') tr = null;
+        else if (mode === 'end' || (ph && ph.type === 'end')) tr = 'victory';
+        else if (mode === 'choice' || (ph && ph.type === 'choice')) tr = 'pursuit';
+        else if (pursuit) tr = 'pursuit';
+        else if (mode === 'cross') tr = 'cross';
+        SFX.music(tr);
+      }, [mode, pursuit, phaseIdx]);
+
+      // efeitos da fala atual
+      const currentLine = mode === 'dialogue' && queue ? queue.lines[queue.i] : null;
+      useEffect(() => {
+        if (!currentLine || !currentLine.fx) { setFxBusy(false); return; }
+        const f = currentLine.fx;
+        let dur = 0;
+        if (f === 'objection' || f === 'holdit' || f === 'takethat') {
+          setFx(f); setFxBusy(true); SFX.shout(); SFX.say({ objection: 'Protesto!', holdit: 'Espere!', takethat: 'Toma isso!' }[f]); dur = 1050;
+        } else if (f === 'testimony' || f === 'cross') {
+          setFx(f); setFxBusy(true); SFX.whoosh(); dur = 1300;
+        } else if (f === 'gavel') {
+          SFX.gavel(); setFxBusy(false);
+        } else if (f === 'breakdown') {
+          setFlash('white'); setShake(true); SFX.damage(); setTimeout(() => { setFlash(null); setShake(false); }, 650);
+        } else if (f === 'damage') {
+          setFlash('red'); setShake(true); SFX.damage(); setTimeout(() => { setFlash(null); setShake(false); }, 650);
+        }
+        if (dur) {
+          const t = setTimeout(() => { setFx(null); setFxBusy(false); if (f === 'objection') { setFlash('white'); setTimeout(() => setFlash(null), 400); } }, dur);
+          return () => clearTimeout(t);
+        }
+      }, [lineKey]);
+
+      const loseHeart = () => {
+        heartsRef.current -= 1; setHearts(heartsRef.current); setMistakes(m => m + 1);
+        setLostAnim(true); setTimeout(() => setLostAnim(false), 700);
+      };
+
+      /* ----- interrogatório ----- */
+      const stmts = phase && phase.type === 'testimony' ? phase.statements : [];
+      const stmt = stmts[cross.idx];
+      const needed = stmts.map((s, i) => s.contradiction ? i : -1).filter(i => i >= 0);
+
+      const backToCross = () => { setLineKey(k => k + 1); setMode('cross'); };
+
+      const onPress = () => {
+        if (!stmt) return;
+        const lines = stmt.press.map((l, i) => i === 0 && l.s === 'lia' ? { ...l, fx: 'holdit' } : l);
+        play(lines, backToCross);
+      };
+
+      const onPresentItem = item => {
+        setDossier(null);
+        if (mode !== 'cross' || !stmt) return;
+        const already = cross.resolved.includes(cross.idx);
+        if (already) {
+          play([{ s: 'lia', p: 'think', t: '(Já expus essa contradição. Melhor procurar outra declaração.)' }], backToCross);
+          return;
+        }
+        if (stmt.contradiction && stmt.contradiction.includes(item.id)) {
+          const resolved = [...cross.resolved, cross.idx];
+          setPursuit(true);
+          const lines = [
+            { s: 'lia', p: 'point', t: `Isto aqui: “${item.name}”!`, fx: 'objection', ev: item.id },
+            ...stmt.objection,
+          ];
+          play(lines, () => {
+            setCross(c => ({ ...c, resolved }));
+            SFX.good();
+            addLesson(stmt.lesson);
+            setLesson({
+              ...stmt.lesson, after: () => {
+                setLesson(null);
+                const allDone = needed.every(i => resolved.includes(i));
+                if (allDone) play(phase.outro || [], nextPhase);
+                else backToCross();
+              },
+            });
+          });
+        } else {
+          loseHeart();
+          const hint = stmt.contradiction
+            ? 'Essa declaração esconde algo, mas essa não é a prova certa. Pressione a declaração e releia as fontes do Dossiê.'
+            : 'Essa declaração não contradiz os fatos. Pressione para obter detalhes e procure a contradição em outra frase.';
+          play([
+            { s: 'lia', p: 'point', t: `Isto aqui: “${item.name}”!`, fx: 'objection', ev: item.id },
+            { s: 'juiz', p: 'angry', t: '...E o que isso tem a ver com a declaração, perita?', fx: 'damage' },
+            { s: 'rigor', p: 'confident', t: TAUNTS[Math.floor(Math.random() * TAUNTS.length)] },
+            { s: 'dalva', p: 'think', t: hint },
+          ], () => { if (heartsRef.current <= 0) setMode('gameover'); else backToCross(); });
+        }
+      };
+
+      /* ----- escolha final ----- */
+      const onChoose = (opt, i) => {
+        if (opt.correct) {
+          SFX.good();
+          setResult({ ...opt, correct: true, after: () => { setResult(null); addLesson(phase.lesson); nextPhase(); } });
+        } else {
+          loseHeart(); setFlash('red'); setShake(true); SFX.damage();
+          setTimeout(() => { setFlash(null); setShake(false); }, 650);
+          setTriedWrong(t => [...t, i]);
+          setResult({ ...opt, correct: false, after: () => { setResult(null); if (heartsRef.current <= 0) setMode('gameover'); } });
+        }
+      };
+
+      const openDossier = m => { SFX.page(); setDossier(m); };
+
+      /* ----- linha exibida ----- */
+      let shownLine = null, active = false;
+      if (mode === 'dialogue' && currentLine) { shownLine = currentLine; active = !fxBusy; }
+      else if (mode === 'cross' && stmt) { shownLine = { s: phase.witness, t: stmt.text, p: stmt.pose || 'normal', green: true }; active = true; }
+      else if (mode === 'choice') { shownLine = { s: phase.speaker, t: phase.question, p: 'normal' }; active = true; }
+
+      const evPopup = currentLine && currentLine.ev ? data.evidence.find(e => e.id === currentLine.ev) : null;
+      const stars = hearts >= 5 ? 3 : hearts >= 3 ? 2 : 1;
+
+      /* ----- telas finais ----- */
+      if (mode === 'gameover') return (
+        <div className="min-h-full flex items-center justify-center p-4">
+          <div className="max-w-[520px] w-full text-center anim-slide-up">
+            <div className="bangers text-6xl text-red-500" style={{ textShadow: '3px 3px 0 #000' }}>PARECER REJEITADO</div>
+            <p className="mt-3 text-slate-300">Sua credibilidade chegou a zero. O tribunal deixou de ouvir a perícia.</p>
+            <p className="mt-1 text-slate-400 text-sm">Dica: pressione todas as declarações antes de apresentar e leia as fontes no Dossiê.</p>
+            <div className="mt-6 flex gap-3 justify-center">
+              <button onClick={onRetry} className="btn-court px-6 py-3 rounded-xl bg-red-600 font-extrabold">Tentar novamente</button>
+              <button onClick={onExit} className="btn-court px-6 py-3 rounded-xl bg-slate-700 font-extrabold">Menu</button>
+            </div>
+          </div>
+        </div>
+      );
+
+      if (mode === 'end') return (
+        <div className="min-h-full flex items-start justify-center p-4 overflow-auto">
+          <div className="max-w-[600px] w-full anim-slide-up">
+            <div className="text-center">
+              <div className="text-sm font-bold text-slate-400">Caso {data.id} · {data.title}</div>
+              <div className="bangers text-5xl sm:text-6xl mt-1 text-amber-300" style={{ textShadow: '4px 4px 0 #7c2d12' }}>{phase.verdict}</div>
+              <div className="text-4xl mt-2">{'⭐'.repeat(stars)}{'☆'.repeat(3 - stars)}</div>
+              <div className="text-sm text-slate-300 mt-1">Credibilidade restante: {'⚖️'.repeat(Math.max(0, hearts))} · Erros: {mistakes}</div>
+            </div>
+            <div className="mt-5 bg-white text-slate-900 rounded-2xl p-4 border-4 border-indigo-400">
+              <div className="font-black text-lg mb-2">📝 Ficha de revisão do caso</div>
+              <ul className="space-y-3">
+                {lessons.map((l, i) => (
+                  <li key={i} className="border-l-4 border-indigo-500 pl-3">
+                    <div className="font-extrabold text-sm">{l.title}</div>
+                    <div className="text-[11px] text-indigo-700 font-semibold">{l.law}</div>
+                    <div className="text-sm text-slate-700">{l.text}</div>
+                  </li>
+                ))}
+              </ul>
+            </div>
+            <div className="mt-5 flex gap-3 justify-center pb-6">
+              <button onClick={() => onComplete({ stars })} className="btn-court px-6 py-3 rounded-xl bg-emerald-600 font-extrabold">Continuar ▶</button>
+            </div>
+          </div>
+        </div>
+      );
+
+      /* ----- tela do tribunal ----- */
+      return (
+        <div className="min-h-full flex flex-col items-center p-2 sm:p-4">
+          <div className="w-full max-w-[680px]">
+            {/* barra superior */}
+            <div className="flex items-center justify-between gap-2 mb-2">
+              <div className="flex gap-1">
+                <button onClick={onExit} className="text-xs font-bold px-3 py-2 rounded-lg bg-white/10 hover:bg-white/20">☰ Menu</button>
+                <button onClick={toggleMute} className="text-xs font-bold px-2 py-2 rounded-lg bg-white/10 hover:bg-white/20" title="Som">{muted ? '🔇' : '🔊'}</button>
+              </div>
+              <div className="text-center min-w-0">
+                <div className="text-[10px] uppercase tracking-widest text-slate-400">Caso {data.id} · {data.bloom}</div>
+                <div className="text-sm font-extrabold truncate">{data.title}</div>
+              </div>
+              <div className={`text-lg whitespace-nowrap ${lostAnim ? 'anim-shake' : ''}`} title="Credibilidade">
+                {Array.from({ length: MAX_HEARTS }).map((_, i) => <span key={i} style={{ opacity: i < hearts ? 1 : .18, filter: i < hearts ? 'none' : 'grayscale(1)' }}>⚖️</span>)}
+              </div>
+            </div>
+
+            <Scene line={shownLine} talking={typing && mode === 'dialogue'} shake={shake} flash={flash} evPopup={evPopup}>
+              <FxOverlay fx={fx} />
+              {mode === 'cross' && (
+                <div className="absolute top-2 left-2 right-2 flex items-center justify-between z-10">
+                  <div className="bangers text-lg px-3 py-0.5 rounded-lg bg-orange-500/90 border-2 border-white" style={{ textShadow: '2px 2px 0 #7c2d12' }}>INTERROGATÓRIO</div>
+                  <div className="flex gap-1">
+                    {stmts.map((s, i) => (
+                      <button key={i} onClick={() => { SFX.click(); setCross(c => ({ ...c, idx: i })); setLineKey(k => k + 1); }}
+                        className={`w-6 h-6 rounded-full text-[11px] font-black border-2 ${i === cross.idx ? 'bg-amber-300 text-slate-900 border-white scale-110' : cross.resolved.includes(i) ? 'bg-emerald-500 border-emerald-200' : 'bg-black/50 border-white/50'}`}>
+                        {cross.resolved.includes(i) ? '✓' : i + 1}
+                      </button>
+                    ))}
+                  </div>
+                </div>
+              )}
+              {mode === 'cross' && <div className="absolute bottom-2 left-2 z-10 text-[11px] font-bold bg-black/60 px-2 py-1 rounded">Contradições: {needed.filter(i => cross.resolved.includes(i)).length}/{needed.length}</div>}
+            </Scene>
+
+            <DialogueBox
+              line={shownLine} lineKey={`${mode}-${lineKey}-${cross.idx}`} active={active}
+              onAdvance={mode === 'dialogue' ? advance : undefined}
+              onTypingChange={setTyping}
+              hideArrow={mode !== 'dialogue'}
+              footer={mode === 'cross' && stmt && cross.resolved.includes(cross.idx) ? <div className="mt-1 text-xs font-bold text-emerald-400">✔ Contradição já exposta</div> : null}
+            />
+
+            {/* controles */}
+            {mode === 'cross' && (
+              <div className="grid grid-cols-[auto_1fr_1fr_auto] gap-2 mt-3">
+                <button onClick={() => { SFX.click(); setCross(c => ({ ...c, idx: (c.idx - 1 + stmts.length) % stmts.length })); setLineKey(k => k + 1); }} className="btn-court px-4 rounded-xl bg-slate-700 font-black text-xl">◀</button>
+                <button onClick={onPress} className="btn-court py-3 rounded-xl bg-blue-600 bangers text-2xl tracking-wider">ESPERE!<div className="font-sans text-[10px] font-bold tracking-normal -mt-1 opacity-90">Pressionar</div></button>
+                <button onClick={() => openDossier('present')} className="btn-court py-3 rounded-xl bg-red-600 bangers text-2xl tracking-wider">PROTESTO!<div className="font-sans text-[10px] font-bold tracking-normal -mt-1 opacity-90">Apresentar prova</div></button>
+                <button onClick={() => { SFX.click(); setCross(c => ({ ...c, idx: (c.idx + 1) % stmts.length })); setLineKey(k => k + 1); }} className="btn-court px-4 rounded-xl bg-slate-700 font-black text-xl">▶</button>
+              </div>
+            )}
+
+            {mode === 'choice' && (
+              <div className="mt-3 space-y-2">
+                {phase.options.map((o, i) => (
+                  <button key={i} disabled={triedWrong.includes(i)} onClick={() => onChoose(o, i)}
+                    className={`btn-court w-full text-left px-4 py-3 rounded-xl text-sm font-semibold ${triedWrong.includes(i) ? 'bg-slate-800 text-slate-500 line-through border-slate-600' : 'bg-indigo-700 hover:bg-indigo-600'}`}>
+                    <span className="font-black mr-2 text-amber-300">{String.fromCharCode(65 + i)}.</span>{o.text}
+                  </button>
+                ))}
+              </div>
+            )}
+
+            <div className="flex justify-between items-center mt-3">
+              <div className="text-[11px] text-slate-500">{mode === 'dialogue' ? 'Toque na caixa de texto (ou Espaço) para avançar' : mode === 'cross' ? 'Pressione declarações · apresente provas que as contradigam' : 'Escolha a melhor conduta'}</div>
+              <button onClick={() => openDossier('view')} className="btn-court px-4 py-2 rounded-xl bg-amber-400 text-slate-900 font-black text-sm border-amber-100">📁 Dossiê</button>
+            </div>
+          </div>
+
+          {dossier && <Dossier evidence={data.evidence} mode={dossier === 'present' && mode === 'cross' ? 'present' : 'view'} onPresent={onPresentItem} onClose={() => { SFX.page(); setDossier(null); }} />}
+          {lesson && <LessonModal lesson={lesson} onContinue={lesson.after} />}
+          {result && <ResultModal result={result} onContinue={result.after} />}
+        </div>
+      );
+    }
+
+    /* ═══════════════════════════ TELAS GERAIS ═══════════════════════════ */
+    const SAVE_KEY = 'protesto-farmaceutico-v1';
+    const loadSave = () => { try { return JSON.parse(localStorage.getItem(SAVE_KEY)) || { stars: {} }; } catch (e) { return { stars: {} }; } };
+
+    function Title({ onStart, onHow, muted, toggleMute }) {
+      return (
+        <div className="min-h-full flex flex-col items-center justify-center p-6 text-center relative overflow-hidden">
+          <div className="absolute inset-0 opacity-20 speed" />
+          <div className="relative anim-slide-up">
+            <div className="text-xs uppercase tracking-[.3em] text-indigo-300 font-bold">Deontologia e Legislação Farmacêutica</div>
+            <div className="bubble bg-white inline-block px-8 py-5 mt-4" style={{ animation: 'popIn .5s cubic-bezier(.34,1.56,.64,1) both' }}>
+              <div className="bangers text-7xl sm:text-8xl text-red-600" style={{ WebkitTextStroke: '2px #111', textShadow: '5px 5px 0 #111' }}>PROTESTO!</div>
+            </div>
+            <div className="bangers text-4xl sm:text-5xl mt-2 text-amber-300" style={{ textShadow: '3px 3px 0 #7c2d12' }}>FARMACÊUTICO</div>
+            <div className="mt-3 text-slate-300 font-semibold">Aula 12 · Logística e Distribuição Farmacêutica</div>
+            <div className="flex justify-center gap-6 mt-4 h-36">
+              <div className="h-full flex items-end justify-center -scale-x-100"><Portrait id="lia" pose="point" /></div>
+              <div className="h-full flex items-end justify-center"><Portrait id="rigor" pose="confident" /></div>
+            </div>
+            <div className="mt-4 flex flex-col gap-2.5 items-center">
+              <button onClick={onStart} className="btn-court w-64 py-3 rounded-xl bg-red-600 text-xl font-black">▶ Iniciar julgamento</button>
+              <button onClick={onHow} className="btn-court w-64 py-2.5 rounded-xl bg-indigo-700 font-bold">❓ Como jogar</button>
+              <button onClick={toggleMute} className="text-sm text-slate-400 mt-1">{muted ? '🔇 Som desligado' : '🔊 Som ligado'}</button>
+            </div>
+            <p className="text-[11px] text-slate-500 mt-4 max-w-sm mx-auto">Personagens fictícios. Os casos 2 e 3 baseiam-se em publicações oficiais da Anvisa citadas no material da aula e não atribuem culpa individual a nenhuma pessoa.</p>
+          </div>
+        </div>
+      );
+    }
+
+    function HowTo({ onBack }) {
+      const items = [
+        ['🗣️', 'Depoimento', 'A testemunha apresenta sua versão (texto verde). Leia com atenção.'],
+        ['✋', 'ESPERE! (Pressionar)', 'Questione uma declaração para obter detalhes e dicas. Não custa nada.'],
+        ['❗', 'PROTESTO! (Apresentar)', 'Ao encontrar uma contradição, apresente a PROVA ou a NORMA do Dossiê que a desmente.'],
+        ['⚖️', 'Credibilidade', 'Apresentar algo errado custa 1 ⚖️. Com 0, seu parecer é rejeitado.'],
+        ['📚', 'Ponto de lei', 'Cada contradição exposta gera uma ficha de revisão com a base legal.'],
+        ['🧠', 'Fato × hipótese', 'Cuidado com quem minimiza falhas E com quem exagera além dos fatos!'],
+      ];
+      return (
+        <div className="min-h-full flex items-center justify-center p-4">
+          <div className="max-w-[560px] w-full anim-slide-up">
+            <div className="bangers text-5xl text-center text-amber-300">COMO JOGAR</div>
+            <div className="mt-4 space-y-2">
+              {items.map(([ic, t, d]) => (
+                <div key={t} className="flex gap-3 items-start bg-white/10 rounded-xl p-3">
+                  <div className="text-3xl">{ic}</div>
+                  <div><div className="font-extrabold">{t}</div><div className="text-sm text-slate-300">{d}</div></div>
+                </div>
+              ))}
+            </div>
+            <button onClick={onBack} className="btn-court mt-5 w-full py-3 rounded-xl bg-indigo-700 font-bold">Voltar</button>
+          </div>
+        </div>
+      );
+    }
+
+    function StudySheet({ onBack }) {
+      return (
+        <div className="min-h-full flex justify-center p-4 overflow-auto">
+          <div className="max-w-[640px] w-full anim-slide-up pb-8">
+            <div className="bangers text-4xl text-center text-amber-300">FICHA DE ESTUDO COMPLETA</div>
+            {CASES.map(c => {
+              const ls = [];
+              c.phases.forEach(p => { if (p.statements) p.statements.forEach(s => s.lesson && ls.push(s.lesson)); if (p.lesson) ls.push(p.lesson); });
+              return (
+                <div key={c.id} className="mt-4 bg-white text-slate-900 rounded-2xl p-4 border-4" style={{ borderColor: c.color }}>
+                  <div className="font-black">Caso {c.id} · {c.title} <span className="text-xs font-bold text-slate-500">({c.bloom})</span></div>
+                  <ul className="mt-2 space-y-2">
+                    {ls.map((l, i) => (<li key={i} className="border-l-4 pl-3" style={{ borderColor: c.color }}>
+                      <div className="font-extrabold text-sm">{l.title}</div>
+                      <div className="text-[11px] text-indigo-700 font-semibold">{l.law}</div>
+                      <div className="text-sm text-slate-700">{l.text}</div>
+                    </li>))}
+                  </ul>
+                </div>
+              );
+            })}
+            <button onClick={onBack} className="btn-court mt-5 w-full py-3 rounded-xl bg-indigo-700 font-bold">Voltar</button>
+          </div>
+        </div>
+      );
+    }
+
+    function Select({ save, onPick, onBack, onStudy }) {
+      return (
+        <div className="min-h-full flex items-center justify-center p-4">
+          <div className="max-w-[600px] w-full anim-slide-up">
+            <div className="bangers text-5xl text-center text-amber-300">ESCOLHA O CASO</div>
+            <div className="mt-4 space-y-3">
+              {CASES.map((c, i) => {
+                const unlocked = i === 0 || save.stars[CASES[i - 1].id];
+                const st = save.stars[c.id] || 0;
+                return (
+                  <button key={c.id} disabled={!unlocked} onClick={() => onPick(i)}
+                    className={`btn-court w-full text-left rounded-2xl p-4 flex gap-4 items-center ${unlocked ? '' : 'opacity-40 grayscale'}`} style={{ background: unlocked ? `linear-gradient(135deg, ${c.color}, #1e1b4b)` : '#334155' }}>
+                    <div className="bangers text-5xl w-12 text-center">{unlocked ? c.id : '🔒'}</div>
+                    <div className="flex-1 min-w-0">
+                      <div className="text-[10px] uppercase tracking-widest font-bold opacity-80">Bloom: {c.bloom}</div>
+                      <div className="font-black text-lg leading-tight">{c.title}</div>
+                      <div className="text-xs opacity-90">{c.subtitle}</div>
+                      <div className="text-[10px] opacity-70 mt-1">{c.note}</div>
+                    </div>
+                    <div className="text-lg whitespace-nowrap">{st ? '⭐'.repeat(st) + '☆'.repeat(3 - st) : ''}</div>
+                  </button>
+                );
+              })}
+            </div>
+            <div className="grid grid-cols-2 gap-3 mt-5">
+              <button onClick={onBack} className="btn-court py-3 rounded-xl bg-slate-700 font-bold">◀ Início</button>
+              <button onClick={onStudy} className="btn-court py-3 rounded-xl bg-emerald-700 font-bold">📝 Ficha de estudo</button>
+            </div>
+          </div>
+        </div>
+      );
+    }
+
+    function App() {
+      const [screen, setScreen] = useState('title');
+      const [save, setSave] = useState(loadSave);
+      const [caseIdx, setCaseIdx] = useState(0);
+      const [run, setRun] = useState(0);
+      const [muted, setMuted] = useState(false);
+      const toggleMute = () => { SFX.setMuted(!muted); setMuted(!muted); };
+      const go = s => { SFX.ensure(); SFX.click(); setScreen(s); };
+
+      // o AudioContext só pode iniciar após interação do usuário
+      useEffect(() => {
+        const unlock = () => SFX.ensure();
+        window.addEventListener('pointerdown', unlock);
+        window.addEventListener('keydown', unlock);
+        return () => { window.removeEventListener('pointerdown', unlock); window.removeEventListener('keydown', unlock); };
+      }, []);
+
+      // trilha das telas fora do tribunal (no tribunal, o CaseRunner decide)
+      useEffect(() => {
+        if (screen === 'case') return;
+        SFX.music(screen === 'final' ? 'victory' : 'court');
+      }, [screen]);
+
+      const complete = ({ stars }) => {
+        const id = CASES[caseIdx].id;
+        const ns = { ...save, stars: { ...save.stars, [id]: Math.max(stars, save.stars[id] || 0) } };
+        setSave(ns); try { localStorage.setItem(SAVE_KEY, JSON.stringify(ns)); } catch (e) {}
+        if (caseIdx + 1 < CASES.length) { setCaseIdx(caseIdx + 1); setRun(r => r + 1); setScreen('case'); }
+        else setScreen('final');
+      };
+
+      return (
+        <div className="h-full overflow-auto">
+          {screen === 'title' && <Title onStart={() => go('select')} onHow={() => go('how')} muted={muted} toggleMute={toggleMute} />}
+          {screen === 'how' && <HowTo onBack={() => go('title')} />}
+          {screen === 'study' && <StudySheet onBack={() => go('select')} />}
+          {screen === 'select' && <Select save={save} onBack={() => go('title')} onStudy={() => go('study')} onPick={i => { SFX.ensure(); setCaseIdx(i); setRun(r => r + 1); setScreen('case'); }} />}
+          {screen === 'case' && <CaseRunner key={`${caseIdx}-${run}`} data={CASES[caseIdx]} onExit={() => go('select')} onRetry={() => setRun(r => r + 1)} onComplete={complete} muted={muted} toggleMute={toggleMute} />}
+          {screen === 'final' && (
+            <div className="min-h-full flex items-center justify-center p-6 text-center">
+              <div className="anim-slide-up max-w-[520px]">
+                <div className="bangers text-6xl text-amber-300" style={{ textShadow: '4px 4px 0 #7c2d12' }}>CASO ENCERRADO!</div>
+                <div className="flex justify-center gap-3 mt-4 h-36">
+                  <div className="h-full aspect-[200/240]"><Portrait id="lia" pose="confident" /></div>
+                  <div className="h-full aspect-[200/240]"><Portrait id="dalva" pose="confident" /></div>
+                  <div className="h-full aspect-[200/240]"><Portrait id="juiz" pose="normal" /></div>
+                </div>
+                <p className="mt-4 text-slate-300">Você concluiu os 3 casos da Aula 12. Lembre-se: <b>prevenir danos, decidir tecnicamente, documentar</b> — e nunca condenar ou absolver sem evidência.</p>
+                <div className="text-3xl mt-3">{CASES.map(c => '⭐'.repeat(save.stars[c.id] || 0)).join(' · ')}</div>
+                <div className="flex gap-3 justify-center mt-6">
+                  <button onClick={() => go('study')} className="btn-court px-5 py-3 rounded-xl bg-emerald-700 font-bold">📝 Ficha de estudo</button>
+                  <button onClick={() => go('select')} className="btn-court px-5 py-3 rounded-xl bg-indigo-700 font-bold">Casos</button>
+                </div>
+              </div>
+            </div>
+          )}
+        </div>
+      );
+    }
+
+    ReactDOM.createRoot(document.getElementById('root')).render(<App />);
+  </script>
+</body>
+</html>
